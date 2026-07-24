@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Backend POST Test</title>
+<style>
+  :root { --bg: #f6f1e7; --surface: #ffffff; --ink: #241f1a; --muted: #7a7167; --accent: #b23a2e; --border: #e2d9c8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15130f; --surface: #201c16; --ink: #f1ece1; --muted: #a89e8d; --accent: #e07a6b; --border: #322c22; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 32px 20px; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans Thai", system-ui, sans-serif;
+  }
+  .card {
+    width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px 28px 28px; box-shadow: 0 1px 2px rgba(20, 15, 10, 0.04);
+  }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); text-align: center; margin: 0 0 6px;
+  }
+  h1 {
+    font-family: Georgia, serif; font-size: 20px; font-weight: 600; text-align: center;
+    letter-spacing: -0.01em; margin: 0 0 20px;
+  }
+  #runBtn {
+    width: 100%; padding: 14px; font-size: 15px; background: #4285f4; color: white;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  #runBtn:disabled { background: #aaa; }
+  #result {
+    margin-top: 20px; padding: 14px; border-radius: 10px; font-size: 13px; line-height: 1.6;
+    background: var(--bg); border: 1px solid var(--border); min-height: 20px; word-break: break-word;
+  }
+  #result.pending { color: var(--muted); }
+  #result.ok { border-color: #7cb987; background: #eaf6ec; color: #1a3a20; }
+  #result.fail { border-color: #d98f7f; background: #fbeae6; color: #5a1f14; }
+  .note { margin-top: 16px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <p class="eyebrow">Diagnostic</p>
+  <h1>Test the same POST request the app makes</h1>
+  <button id="runBtn">Run test</button>
+  <div id="result"></div>
+  <p class="note">This sends the same kind of request the kiosk app sends when you enter a PIN (a fake PIN and fake key, nothing is recorded), and shows how long it takes or how it fails.</p>
+</div>
+
+<script>
+  var btn = document.getElementById('runBtn');
+  var out = document.getElementById('result');
+
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    out.className = 'pending';
+    out.textContent = 'Sending POST request...';
+
+    var start = Date.now();
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 20000);
+
+    fetch('https://script.google.com/macros/s/AKfycbyfAUriIwgQlRjUv6cC1UKSazFW-KOrFd8a251bodchsBIa4On5ZZhji72Cjwsb-rYq/exec', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'kioskLookupPin', apiKey: 'diagnostic-test-only', pin: '0000' }),
+      signal: controller.signal
+    }).then(function (res) {
+      clearTimeout(timer);
+      var elapsed = Date.now() - start;
+      return res.text().then(function (text) {
+        out.className = 'ok';
+        out.textContent = 'Responded in ' + elapsed + 'ms. Body: ' + text;
+        btn.disabled = false;
+      });
+    }).catch(function (err) {
+      clearTimeout(timer);
+      var elapsed = Date.now() - start;
+      out.className = 'fail';
+      out.textContent = 'FAILED after ' + elapsed + 'ms: ' + (err && err.message ? err.message : String(err));
+      btn.disabled = false;
+    });
+  });
+</script>
+
+</body>
+</html>
